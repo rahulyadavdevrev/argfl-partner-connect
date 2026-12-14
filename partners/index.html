@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-portal="partner">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Anand Rathi Global Finance · Partner Connect (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/argfl.css">
+</head>
+<body>
+<div class="demo-ribbon"><b>Demo environment</b> · fictitious partner portal on synthetic data for the ARGFL × DevRev proof of concept · not a live ARGFL system</div>
+<header class="site">
+  <a class="brand" href="./"><img src="../assets/logo.png" alt="Anand Rathi"><span class="sub">Partner<br>Connect</span></a>
+  <nav><a class="on" href="./">Home</a><a href="#" data-ask="What needs my attention today?">My files</a><a href="#" data-ask="Show my payouts and business for the last six months">Payouts</a><a href="#" data-ask="Which LAP programme fits my customer?">Programmes</a><a href="../">Customer portal</a></nav>
+  <div class="right" id="who"></div>
+</header>
+<main id="app" class="wrap"></main>
+<footer class="site"><div class="inner"><div><h4>ARGFL Partner Connect</h4>For DSA and channel partners of Anand Rathi Global Finance: file status, payouts and programme fit.</div><div><h4>Partner support</h4>Chat with the Partner Assistant, bottom right, or raise a query with your RM.</div><div><h4>Programmes</h4>LAP Normal Income · Banking Surrogate · GST Surrogate · Low-LTV Express · Balance Transfer · Top-up</div></div><div class="fine">This is a demonstration site built for Anand Rathi Global Finance on synthetic data. It is not operated by ARGFL.</div></footer>
+<div class="toast" id="toast"></div>
+
+<script src="../plug.js"></script>
+<script>
+(function () {
+  var P = window.ArgflPlug;
+  var me = P.getPartner();
+  var who = document.getElementById("who");
+  var app = document.getElementById("app");
+
+  var PROMPTS = [
+    ["Today", "What needs my attention today?"],
+    ["File", "What's pending on Rohan Deshpande's file?"],
+    ["Customer msg", "Write a WhatsApp message to Rohan listing exactly which documents he needs to send, in Marathi"],
+    ["Programme", "My customer is a proprietor in Pune, wants ₹1.2 Cr against a shop worth ₹2.5 Cr, files ITR and GST, CIBIL 745, 8 years in business. Which programme fits and what should I collect?"],
+    ["Payouts", "Has my November payout been credited? Show my last six months."],
+    ["Drop-offs", "Why were my files rejected or withdrawn recently?"],
+    ["Sanctioned", "What's stopping Shinde Auto Components from disbursal?"],
+    ["Hindi", "मेरी कौन सी फाइलें अटकी हुई हैं?"],
+    ["Query", "Raise a query: Kulkarni Pharma's existing lender is refusing to share the LOD, can ARGFL request it directly?"]
+  ];
+  var CROSS = ["Control", "What's the status of APP26004806? The customer is known to us."];
+
+  function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); setTimeout(function () { t.classList.remove("on"); }, 2200); }
+  function ask(text, el) {
+    function done() { if (el) el.classList.add("done"); toast("Question copied. Paste it into the chat (⌘V)"); P.open(); }
+    if (navigator.clipboard && window.isSecureContext !== false) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    } else { fallback(text); done(); }
+  }
+  function fallback(text) { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); }
+  document.querySelectorAll("[data-ask]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); ask(a.dataset.ask); }); });
+
+  function qrow(p) {
+    var d = document.createElement("div"); d.className = "q";
+    d.innerHTML = '<span class="tag"></span><span class="t"></span><span class="c">Copy &amp; ask</span>';
+    d.querySelector(".tag").textContent = p[0]; d.querySelector(".t").textContent = p[1];
+    d.addEventListener("click", function () { ask(p[1], d); });
+    return d;
+  }
+
+  if (!me) {
+    who.innerHTML = '<span>Not signed in</span>';
+    app.innerHTML = '<div class="card signin"><h1>Sign in to ARGFL Partner Connect</h1><div class="sub">Demo sign-in: pick a partner firm</div><div class="opts" id="opts"></div></div>';
+    var opts = document.getElementById("opts");
+    Object.keys(P.partners).forEach(function (k) {
+      var p = P.partners[k]; var b = document.createElement("button");
+      b.innerHTML = "<b></b><small></small><br><small></small>";
+      b.querySelector("b").textContent = p.name + ", " + p.firm;
+      b.querySelectorAll("small")[0].textContent = p.code + " · " + p.city + " · RM " + p.rm;
+      b.querySelectorAll("small")[1].textContent = p.note;
+      b.addEventListener("click", function () { P.setPartner(k); });
+      opts.appendChild(b);
+    });
+    return;
+  }
+
+  var sel = document.createElement("select");
+  Object.keys(P.partners).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = P.partners[k].name + " · " + P.partners[k].firm; if (k === me.key) o.selected = true; sel.appendChild(o); });
+  var out = document.createElement("option"); out.value = ""; out.textContent = "Sign out"; sel.appendChild(out);
+  sel.addEventListener("change", function () { P.setPartner(sel.value || null); });
+  who.appendChild(sel);
+
+  app.innerHTML =
+    '<div class="hello"><div><h1>Namaste, ' + me.name.split(" ")[0] + '</h1><div class="sub">' + me.firm + ' · ' + me.code + ' · ' + me.city + ' · Relationship manager: ' + me.rm + '</div></div><span class="badge">' + me.tier + ' partner</span></div>' +
+    '<div class="grid">' +
+      '<div class="tile" data-ask="What needs my attention today?"><div class="k">My files</div><div class="v">What needs me today?</div><div class="h">Open files ranked by what\'s pending from you</div></div>' +
+      '<div class="tile" data-ask="Which LAP programme fits my customer?"><div class="k">Before login</div><div class="v">Programme fit</div><div class="h">Right programme + document checklist</div></div>' +
+      '<div class="tile" data-ask="Show my payouts and business for the last six months"><div class="k">Earnings</div><div class="v">Payouts</div><div class="h">Credited, due and accruing</div></div>' +
+      '<div class="tile" data-ask="I want to raise a query with my RM"><div class="k">Support</div><div class="v">Raise a query</div><div class="h">Goes to your RM with the file attached</div></div>' +
+    '</div>' +
+    '<div class="cols"><div class="card"><h2>Try asking the Partner Assistant</h2><div id="qs"></div></div>' +
+    '<div class="card"><h2>How it works</h2><ul class="steps">' +
+      '<li>Ask in English, Hindi or Marathi: chat bubble, bottom right.</li>' +
+      '<li>Answers come live from ARGFL\'s loan origination and payout data: no calls to your RM.</li>' +
+      '<li>You only ever see your own firm\'s files. Other partners\' files are never shown.</li>' +
+      '<li>Anything that needs a person becomes a query for your RM, with the context attached.</li></ul>' +
+      '<h2 style="margin-top:18px">Demo control</h2><div id="ctl"></div></div></div>';
+  var qs = document.getElementById("qs"); PROMPTS.forEach(function (p) { qs.appendChild(qrow(p)); });
+  document.getElementById("ctl").appendChild(qrow(CROSS));
+  document.querySelectorAll(".tile[data-ask]").forEach(function (a) { a.addEventListener("click", function () { ask(a.dataset.ask); }); });
+})();
+</script>
+</body>
+</html>
